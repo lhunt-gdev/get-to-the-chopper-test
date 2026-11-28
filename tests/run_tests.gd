@@ -63,7 +63,6 @@ func _run() -> void:
 	_test_cross_death()
 	await _test_blood_setting()
 	await _test_settings_screen()
-	_test_fire_middle()
 	await _test_retro_crt()
 	_test_first_tips()
 	await _test_tips_setting()
@@ -658,25 +657,6 @@ func _test_retro_crt() -> void:
 	_check(lit.code.contains("MIP_BIAS = 0.5") and lit.code.contains("texture(albedo_texture, uv, MIP_BIAS)") and IntroCamera.SWAY_RATE < 0.22,
 			"crt: PS1 surfaces read their textures half a mip coarser, and the menu camera sways slower")
 	settings._values = saved
-
-
-## The decision log's "FIRE in the middle": TRIGGER steps RIGHT, MIDDLE, LEFT; MIDDLE puts FIRE in the
-## middle of the bottom, the move buttons on the left, their touch areas never meeting.
-func _test_fire_middle() -> void:
-	var FE: GDScript = load("res://game/ui/menu/frontend.gd")
-	_check(FE.TRIGGER_NAMES.keys() == ["right", "middle", "left"], "fire middle: TRIGGER steps RIGHT, MIDDLE, LEFT")
-	var t := Tuning.new()
-	t.fire_in_middle = true
-	var apart := true
-	var middle := true
-	for screen in [Vector2(270, 480), Vector2(270, 585)]:
-		var f := SwipeInput.fire_button(screen, t)
-		middle = middle and is_equal_approx(f.x, screen.x / 2.0)
-		for d in SwipeInput.BUTTON_DIRS:
-			var b: Vector3 = SwipeInput.move_buttons(screen, t)[d]
-			apart = apart and Vector2(f.x, f.y).distance_to(Vector2(b.x, b.y)) > f.z * SwipeInput.TOUCH_REACH + b.z * SwipeInput.TOUCH_REACH
-			apart = apart and b.x - b.z >= 0.0
-	_check(middle and apart, "fire middle: FIRE in the middle of the bottom, the move buttons on the left, on screen, their touch areas apart")
 
 
 ## SETTINGS (user): BLOOD ON / OFF under DISPLAY; the FIRE trigger's side is TRIGGER (LEFT / RIGHT,

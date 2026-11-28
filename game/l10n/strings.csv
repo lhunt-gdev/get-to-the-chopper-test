@@ -97,7 +97,6 @@ AIM_AUTO_TAP,AUTO + TAP,"SETTINGS' AIM: a choice (FIRE aims itself, or tap an en
 AIM_TAP,TAP ONLY,SETTINGS' AIM: a choice (tap an enemy to aim at it),8:96,
 TRIGGER_RIGHT,RIGHT,SETTINGS' TRIGGER: a choice,8:96,
 TRIGGER_LEFT,LEFT,SETTINGS' TRIGGER: a choice,8:96,
-TRIGGER_MIDDLE,MIDDLE,SETTINGS' TRIGGER: a choice (FIRE at the bottom in the middle),8:96,
 SWIPE_LOW,LOW,SETTINGS' SWIPE SPEED: a choice (not the difficulty),8:96,
 SWIPE_MEDIUM,MEDIUM,SETTINGS' SWIPE SPEED: a choice (not the difficulty),8:96,
 SWIPE_HIGH,HIGH,SETTINGS' SWIPE SPEED: a choice (not the difficulty),8:96,

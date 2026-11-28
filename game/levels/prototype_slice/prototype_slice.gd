@@ -749,7 +749,6 @@ func _apply_settings() -> void:
 		_:
 			tuning.targeting_mode = Tuning.TargetingMode.HYBRID
 	tuning.fire_on_left = String(Settings.get_value("fire_side")) == "left"
-	tuning.fire_in_middle = String(Settings.get_value("fire_side")) == "middle"
 	tuning.move_buttons = String(Settings.get_value("controls")) == "buttons"
 	if _swipe_base <= 0.0:
 		_swipe_base = tuning.swipe_min_fraction
