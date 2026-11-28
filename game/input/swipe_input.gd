@@ -36,6 +36,9 @@ const HOME_SWIPE_CLEAR := 24.0
 const BUTTON_R := 15.0
 const BUTTON_SPACING := 30.0
 const PAD_INSET := 68.0
+## With FIRE in the middle (TRIGGER: MIDDLE) the diamond sits this far in on the left instead, so its
+## touch areas and FIRE's never meet.
+const MIDDLE_PAD_INSET := 48.0
 const PAD_LIFT := 68.0
 ## The four, top to bottom: up JUMP, left and right change lane, down SLIDE.
 const BUTTON_DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]
@@ -50,6 +53,8 @@ static func fire_button(screen: Vector2, t: Tuning) -> Vector3:
 	var r := screen.x * t.fire_button_fraction
 	var margin := screen.x * 0.04
 	var x := r + margin if t.fire_on_left else screen.x - r - margin
+	if t.fire_in_middle:
+		x = screen.x / 2.0
 	var y := screen.y - r - margin
 	if standalone():
 		y = minf(y, screen.y - HOME_SWIPE_CLEAR - r * TOUCH_REACH)
@@ -62,6 +67,8 @@ static func fire_button(screen: Vector2, t: Tuning) -> Vector3:
 ## higher, like FIRE, the bottom one's touch area clear of the bottom HOME_SWIPE_CLEAR px.
 static func move_buttons(screen: Vector2, t: Tuning) -> Dictionary:
 	var x := screen.x - PAD_INSET if t.fire_on_left else PAD_INSET
+	if t.fire_in_middle:
+		x = MIDDLE_PAD_INSET
 	var y := screen.y - PAD_LIFT
 	if standalone():
 		y = minf(y, screen.y - HOME_SWIPE_CLEAR - BUTTON_SPACING - BUTTON_R * TOUCH_REACH)
