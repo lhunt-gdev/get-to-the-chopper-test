@@ -770,8 +770,8 @@ Behaviour by alert level: see the table in the Point 2 discussion. It's also sum
 - **Walls at the edge join the outer wall (user rule, every level):** a wall cover in an edge lane runs right into the side wall, with no gap.
 - **Proposed for the rest, needs the user's pick:** COMPOUND: concrete road barriers, boom-gate arms, sandbags / crates / concrete walls. SERVICE TUNNEL: valve housings, pipes, concrete pillars / metal crates. ROOFTOPS: low parapets or skylight frames, antenna cables / water pipes, air-con units / water tanks. AIRFIELD GATE: barriers, boom-gate arms, sandbags / containers.
 
-### OPEN — FIRE button position setting (later)
-- User wants a player setting to put FIRE on the left, the right or in the middle. Build it when there's a settings screen. The button's position is already one function (`SwipeInput.fire_button`), so it's a small change.
+### DECIDED — FIRE stays on the left or the right; no middle (user, 2026-11-28; was OPEN, "FIRE button position setting (later)")
+- SETTINGS' TRIGGER keeps LEFT and RIGHT. A MIDDLE choice (FIRE at the bottom in the middle, the move buttons nearer the left edge) was built and tried, then taken out before it went live (user: "I don't want there to be an option to allow the trigger button to be in the middle, it doesn't look good.").
 
 ### DECIDED — Obstacles stun instead of kill (user decision; approved 2026-11-12 with one change)
 - **Approved (user, 2026-11-12), with a change:** "you only lose 1 HP if you run into 2 consecutive obstacles". The first stumble costs no HP, only the stun and the slowdown (the chopper clock and, at Alert 3, the squad still make it cost). Run into the very next jump or slide obstacle you meet as well, without getting over one cleanly in between, and that one costs 1 HP, as does each one after it until you clear one cleanly (a tripwire jumped counts as clearing one). Stumbles inside the grace after one still don't count. `obstacle_damage` is the HP a consecutive stumble costs. The tally's RUN INTO still counts every stumble.
