@@ -770,8 +770,8 @@ Behaviour by alert level: see the table in the Point 2 discussion. It's also sum
 - **Walls at the edge join the outer wall (user rule, every level):** a wall cover in an edge lane runs right into the side wall, with no gap.
 - **Proposed for the rest, needs the user's pick:** COMPOUND: concrete road barriers, boom-gate arms, sandbags / crates / concrete walls. SERVICE TUNNEL: valve housings, pipes, concrete pillars / metal crates. ROOFTOPS: low parapets or skylight frames, antenna cables / water pipes, air-con units / water tanks. AIRFIELD GATE: barriers, boom-gate arms, sandbags / containers.
 
-### OPEN — FIRE button position setting (later)
-- User wants a player setting to put FIRE on the left, the right or in the middle. Build it when there's a settings screen. The button's position is already one function (`SwipeInput.fire_button`), so it's a small change.
+### DECIDED — FIRE in the middle (user, 2026-11-28: "lets move on to the Smaller open items"; was OPEN, "FIRE button position setting (later)")
+- SETTINGS' TRIGGER (the FIRE trigger's side) steps RIGHT, MIDDLE, LEFT: MIDDLE puts FIRE at the bottom of the screen in the middle, its size as on the sides. With MOVE: BUTTONS the buttons' diamond stays on the left, moved 20 px nearer the edge (MIDDLE_PAD_INSET), so FIRE's touch area and theirs never meet. From the Home Screen it sits higher, as on the sides. In the demo and V2.
 
 ### DECIDED — Obstacles stun instead of kill (user decision; approved 2026-11-12 with one change)
 - **Approved (user, 2026-11-12), with a change:** "you only lose 1 HP if you run into 2 consecutive obstacles". The first stumble costs no HP, only the stun and the slowdown (the chopper clock and, at Alert 3, the squad still make it cost). Run into the very next jump or slide obstacle you meet as well, without getting over one cleanly in between, and that one costs 1 HP, as does each one after it until you clear one cleanly (a tripwire jumped counts as clearing one). Stumbles inside the grace after one still don't count. `obstacle_damage` is the HP a consecutive stumble costs. The tally's RUN INTO still counts every stumble.

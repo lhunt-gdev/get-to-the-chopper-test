@@ -48,7 +48,7 @@ const MADE_BY := "LUKE HUNT"
 
 ## SETTINGS' choices (each the id of its words: L10n).
 const AIM_NAMES := {"auto": "AIM_AUTO", "auto_tap": "AIM_AUTO_TAP", "tap": "AIM_TAP"}
-const TRIGGER_NAMES := {"right": "TRIGGER_RIGHT", "left": "TRIGGER_LEFT"}
+const TRIGGER_NAMES := {"right": "TRIGGER_RIGHT", "middle": "TRIGGER_MIDDLE", "left": "TRIGGER_LEFT"}
 const SWIPE_NAMES := {"low": "SWIPE_LOW", "medium": "SWIPE_MEDIUM", "high": "SWIPE_HIGH"}
 ## SETTINGS' MOVE (the "controls" setting): swipes only, or the on-screen move buttons too.
 const CONTROLS_NAMES := {"swipe": "MOVE_SWIPE", "buttons": "MOVE_BUTTONS"}
