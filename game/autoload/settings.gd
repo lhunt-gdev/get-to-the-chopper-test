@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"screen_shake": true,
 	"blood": true,          # blood effects (Blood): the mist and the pools
 	"aim": "auto_tap",      # "auto" | "auto_tap" | "tap"
-	"fire_side": "right",   # "right" | "middle" | "left"
+	"fire_side": "right",   # "right" | "left"
 	"swipe": "medium",      # "low" | "medium" | "high"
 	"controls": "swipe",    # "swipe" | "buttons" (MOVE: the on-screen move buttons too; swipes work either way)
 	"tips": true,           # the first-time tips in mission 1 (FirstTips; which were seen: Progress)

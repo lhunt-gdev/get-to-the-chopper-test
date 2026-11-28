@@ -113,8 +113,6 @@ enum TargetingMode {
 @export_range(0.06, 0.25) var fire_button_fraction: float = 0.13
 ## The FIRE trigger's side (the TRIGGER setting, not tuning): true puts it bottom left.
 var fire_on_left := false
-## ...or in the middle of the screen's bottom (SETTINGS' TRIGGER: MIDDLE), the move buttons on the left.
-var fire_in_middle := false
 ## The on-screen move buttons (SETTINGS' MOVE: BUTTONS, not tuning): JUMP, SLIDE and the lane changes as
 ## four round buttons on the side away from FIRE (SwipeInput.move_buttons). Swipes work either way.
 var move_buttons := false
