@@ -101,6 +101,11 @@ func _notification(what: int) -> void:
 func say(who: String, picture: String, line: String, after := "") -> void:
 	visible = true
 	_portrait.texture = load(picture) as Texture2D
+	# Live, as on the conversations' cards (the decision log's "Live 3D portraits"); the picture's the
+	# fallback.
+	_portrait.facing = 1.0
+	_portrait.room_top = 0.0  # (the head in the card: the screen's top is just over it)
+	_portrait.model = who.to_lower() if Skins.has(who.to_lower()) else ""
 	_portrait.power = 1.0
 	_portrait.lit = 1.0
 	_name.text = who

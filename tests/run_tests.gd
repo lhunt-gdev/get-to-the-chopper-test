@@ -69,6 +69,7 @@ func _run() -> void:
 	await _test_demo_end()
 	await _test_credits()
 	await _test_unlocks()
+	await _test_live_portraits()
 	await _test_ios_tip()
 	await _test_polish_menus()  # (demo polish, round 1)
 	_test_polish_saves()
@@ -5328,6 +5329,51 @@ func _test_unlock_rules(prog: Node) -> void:
 	_check(meter_on and said and not fe._call.running and FE.skin_lines(["midnight", "vesper"]) == PackedStringArray(["SKIN UNLOCKED: MIDNIGHT", "VESPER UNLOCKED"]),
 			"unlock rules: caught, the debrief starts BISHOP's meter (not once he's earned); a skin a run opened is said under the buttons")
 	fe.free()
+
+
+## The decision log's "Live 3D portraits": a card with a model draws it live (its own little world,
+## unlit copies of its materials, the run's CROSS untouched), turned toward its side; the picture's
+## shader and the picture for none; the briefing's cast: CROSS in his skin, BISHOP and VESPER theirs.
+func _test_live_portraits() -> void:
+	var prog: Node = root.get_node("Progress")
+	var saved: Dictionary = prog.to_data()
+	var saved_path: String = prog.save_path
+	prog.save_path = ""
+	prog.from_data({})
+	var p := Briefing.Portrait.new()
+	root.add_child(p)
+	p.size = Briefing.CARD
+	p.model = "bishop"
+	p.facing = -1.0
+	await process_frame
+	var live: bool = p._vp != null and p._vp.own_world_3d and p._vp.transparent_bg and p._rig != null 			and String(p._mat.shader.resource_path).ends_with("portrait_3d.gdshader") and is_equal_approx(p._rig.rotation.y, -Briefing.Portrait.TURN)
+	var unlit := true
+	for mi: MeshInstance3D in p._rig.find_children("*", "MeshInstance3D", true, false):
+		var m := mi.material_override as ShaderMaterial
+		if m != null and m.shader == PsxMaterials.SHADER:
+			unlit = unlit and m.get_shader_parameter("unlit") == true
+	var cross := SoldierRig.new()
+	var theirs := true
+	for mi: MeshInstance3D in cross._meshes:
+		var m := mi.material_override as ShaderMaterial
+		if m != null and m.shader == PsxMaterials.SHADER:
+			theirs = theirs and m.get_shader_parameter("unlit") != true
+	cross.free()
+	p.model = ""
+	await process_frame
+	var back: bool = p._vp == null and String(p._mat.shader.resource_path).ends_with("codec_portrait.gdshader")
+	p.free()
+	_check(live and unlit and theirs and back, "live portraits: a card with a model draws it live (its own world, unlit copies of its materials, the run's CROSS untouched), turned its way; none: the picture")
+	prog.skin = "jungle"
+	var b := Briefing.new()
+	b.data = Briefing.load_file("res://game/levels/prototype_slice/briefing.json")
+	_check(b._model("cross") == "jungle" and b._model("general") == "bishop" and b._model("briefer") == "vesper",
+			"live portraits: the briefing's cast: CROSS in the skin he wears, the General BISHOP, the briefer VESPER")
+	b.free()
+	var sh := FileAccess.get_file_as_string("res://assets/shaders/psx/portrait_3d.gdshader")
+	_check(sh.contains("const float SIDE_TO = 0.0;") and sh.contains("box.y < 0.0 ||"), "live portraits: only the head goes past the card, over its top; the shoulders stay in")
+	prog.from_data(saved)
+	prog.save_path = saved_path
 
 
 ## The scoreboard on screen: the debrief's SCORE line rolling up to the score, the multiplier, NEW

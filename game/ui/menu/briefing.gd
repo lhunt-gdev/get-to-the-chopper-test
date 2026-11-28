@@ -472,6 +472,10 @@ func _ready() -> void:
 	_wave_rng.seed = 7
 	_pics["left"].texture = _picture(_left)
 	_pics["right"].texture = _picture(PLAYER)
+	_pics["left"].model = _model(_left)
+	_pics["right"].model = _model(PLAYER)
+	_pics["left"].facing = 1.0
+	_pics["right"].facing = -1.0
 	# The plates and the speech, over the faces.
 	_front = Layer.new(_draw_front)
 	add_child(_front)
@@ -673,6 +677,7 @@ func _process(delta: float) -> void:
 		if was < STATIC_SWAP and _static_t >= STATIC_SWAP:
 			_left = _static_to
 			_pics["left"].texture = _picture(_left)
+			_pics["left"].model = _model(_left)
 		if _static_t >= STATIC_TIME:
 			_static_t = -1.0
 	var burst := 0.0 if _static_t < 0.0 else smoothstep(0.0, 0.05, _static_t) * (1.0 - smoothstep(0.22, STATIC_TIME, _static_t))
@@ -862,6 +867,17 @@ func _side(who: String) -> String:
 ## The speaker's colour: CROSS in paper, the others in the HUD's teal.
 func _accent(who: String) -> Color:
 	return UiKit.PAPER if who == PLAYER else UiKit.TEAL
+
+
+## The live model on a cast member's card (the decision log's "Live 3D portraits"): CROSS in the skin
+## he wears (whichever: user, "keep skin anyway"), the others their "model" in the script's cast; ""
+## for none (their picture, the fallback).
+func _model(id: String) -> String:
+	if id == PLAYER:
+		var prog := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Progress")
+		return String(prog.skin) if prog != null else Skins.DEFAULT
+	var m := String(data.get("cast", {}).get(id, {}).get("model", ""))
+	return m if Skins.has(m) else ""
 
 
 func _picture(id: String) -> Texture2D:
@@ -1149,6 +1165,44 @@ class Portrait extends Control:
 			_mat.set_shader_parameter("talk", v)
 	var _mat := ShaderMaterial.new()
 	var _src := Rect2()
+	## A live model instead of the picture (the decision log's "Live 3D portraits"): its Skins id
+	## ("": the picture, the fallback). It's drawn in full colour with a faint scanline
+	## (portrait_3d.gdshader); its head can rise over the card's top and lean past its sides (ROOM px
+	## round it); it nods and turns while its owner talks (talk), and breathes while they listen.
+	var model := "":
+		set(v):
+			if v == model:
+				return
+			model = v
+			_setup_model()
+	## Which way it looks, a little (user: the top card's "look in to the right and the lower models
+	## look in to the left a little bit, not straight forward"): +1 toward the screen's right, -1 left.
+	var facing := 1.0:
+		set(v):
+			facing = v
+			_fit_model()
+	## The room over the card the head may rise into (px; 0: none, the head in the card: the
+	## debrief's small call at the screen's top).
+	var room_top := ROOM.y:
+		set(v):
+			room_top = v
+			_fit_model()
+	var _vp: SubViewport
+	var _rig: SoldierRig
+	var _cam: Camera3D
+	var _base := {}
+	var _t := 0.0
+	var _talk_s := 0.0
+	var _phase := 0.0
+	const ROOM := Vector2(20, 40)
+	## How far it turns toward `facing` (radians).
+	const TURN := 0.38
+	## Where its rig stands (far from the level's lamps, which are shared: its materials are unlit
+	## anyway), and the camera's framing round its head joint.
+	const STAND := Vector3(0, -2000, 0)
+	const FOV := 33.0
+	const EYE := Vector3(0.0, 0.09, -1.0)
+	const AIM := Vector3(0.0, 0.09, 0.0)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1161,6 +1215,81 @@ class Portrait extends Control:
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
 			_crop()
+			_fit_model()
+		elif what == NOTIFICATION_READY:
+			_setup_model()
+
+	## The model's picture: its own little 3D world, the rig standing as built (upright), a camera on
+	## its head; the card's shader swapped for the live one (and back to the picture's for none).
+	func _setup_model() -> void:
+		if not is_inside_tree():
+			return
+		if _vp != null:
+			_vp.queue_free()
+			_vp = null
+			_rig = null
+		var path := Skins.model_path(model) if model != "" and Skins.has(model) else ""
+		if path == "" or not ResourceLoader.exists(path):
+			_mat.shader = preload("res://assets/shaders/psx/codec_portrait.gdshader")
+			_mat.set_shader_parameter("slant", CARD_SLANT / CARD.x)
+			_crop()
+			queue_redraw()
+			return
+		_vp = SubViewport.new()
+		_vp.own_world_3d = true
+		_vp.transparent_bg = true
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_vp)
+		_rig = Skins.make_rig(model)
+		_rig.keep_solid()
+		# Its own copies of its materials, unlit (the face at its texture's own light, not the dark
+		# area's: the level's lighting is shared), so the run's CROSS keeps his.
+		for mi: MeshInstance3D in _rig.find_children("*", "MeshInstance3D", true, false):
+			var m := mi.material_override as ShaderMaterial
+			if m != null and m.shader == PsxMaterials.SHADER:
+				var own := m.duplicate() as ShaderMaterial
+				own.set_shader_parameter("unlit", true)
+				mi.material_override = own
+		_vp.add_child(_rig)
+		_rig.position = STAND
+		for j: Node3D in [_rig.head, _rig.neck, _rig.chest]:
+			_base[j] = j.rotation
+		_cam = Camera3D.new()
+		_cam.fov = FOV
+		_vp.add_child(_cam)
+		_phase = float(model.hash() % 100) * 0.37
+		_mat.shader = preload("res://assets/shaders/psx/portrait_3d.gdshader")
+		_mat.set_shader_parameter("slant", CARD_SLANT / CARD.x)
+		_fit_model()
+
+	func _fit_model() -> void:
+		if _vp == null or size.x <= 0.0:
+			return
+		var full := size + Vector2(ROOM.x * 2.0, room_top)
+		_vp.size = Vector2i(full)
+		_mat.set_shader_parameter("card", Vector4(ROOM.x / full.x, room_top / full.y, size.x / full.x, size.y / full.y))
+		_rig.rotation.y = facing * TURN
+		var h := _rig.head.global_position
+		_cam.position = h + EYE
+		_cam.look_at(h + AIM, Vector3.UP)
+		queue_redraw()
+
+	## Its head and shoulders moving: breathing all the time; nods, turns and tilts while it talks.
+	func _process(delta: float) -> void:
+		if _rig == null:
+			return
+		_t += delta
+		_talk_s = lerpf(_talk_s, clampf(talk * 1.6, 0.0, 1.0), minf(1.0, delta * 10.0))
+		var t := _t + _phase
+		var breathe := sin(t * 1.7) * 0.012
+		var nod := sin(t * 7.1) * 0.07 * _talk_s + sin(t * 2.3) * 0.04 * _talk_s
+		var turn := sin(t * 0.8) * 0.06 + sin(t * 3.1) * 0.08 * _talk_s
+		var tilt := sin(t * 0.6 + 1.0) * 0.03 + sin(t * 2.7) * 0.05 * _talk_s
+		_rig.chest.rotation = _base[_rig.chest] + Vector3(breathe, turn * 0.25, 0.0)
+		_rig.neck.rotation = _base[_rig.neck] + Vector3(nod * 0.4, turn * 0.35, tilt * 0.4)
+		_rig.head.rotation = _base[_rig.head] + Vector3(nod, turn * 0.6, tilt)
+		_rig._apply()
+		queue_redraw()
 
 	## The middle of the picture at the card's shape (a little nearer the top: the face).
 	func _crop() -> void:
@@ -1178,7 +1307,9 @@ class Portrait extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		if texture == null:
+		if _vp != null:
+			draw_texture_rect(_vp.get_texture(), Rect2(-ROOM.x, -room_top, size.x + ROOM.x * 2.0, size.y + room_top), false)
+		elif texture == null:
 			draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
 		else:
 			draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), _src)
