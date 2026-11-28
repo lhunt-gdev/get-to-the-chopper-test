@@ -6,21 +6,39 @@ class_name Skins
 ## The one everyone starts with.
 const DEFAULT := "cross"
 
-## In UNLOCKS' order: each one's id (its model's file name), its name, and what unlocks it: getting
-## out of mission [n] on [setting] (none: always open). A first pass, to be set by the user.
+## In UNLOCKS' order: each one's id (its model's file name), its name, and its rule (the decision
+## log's "The unlock rules"; none: always open). A rule's "kind":
+##   "total": one of Progress's running totals (Progress.TOTALS) reaching "need";
+##   "score": a run scoring over "need" in one mission;
+##   "flawless": an extraction on "setting" without taking a hit;
+##   "meter": BISHOP's: caught, the debrief left open (MeterCall);
+##   "top": an extraction from mission "mission" on "setting" at No. 1 on its board.
+## "how": the line UNLOCKS shows under a locked one (strings.csv). "old": the mission and setting that
+## opened it in the first pass, so a save from then keeps it.
 const LIST := [
 	{"id": "cross", "name": "CROSS"},
-	{"id": "shadow", "name": "SHADOW", "unlock": [1, "easy"]},
-	{"id": "casual", "name": "CASUAL", "unlock": [1, "medium"]},
-	{"id": "tropical", "name": "TROPICAL", "unlock": [1, "hard"]},
-	{"id": "midnight", "name": "MIDNIGHT", "unlock": [2, "easy"]},
-	{"id": "silent", "name": "SILENT", "unlock": [2, "medium"]},
-	{"id": "rebel", "name": "REBEL", "unlock": [2, "hard"]},
-	{"id": "future", "name": "FUTURE", "unlock": [3, "easy"]},
-	{"id": "jungle", "name": "JUNGLE", "unlock": [3, "medium"]},
-	{"id": "street", "name": "STREET", "unlock": [3, "hard"]},
-	{"id": "bishop", "name": "BISHOP", "unlock": [6, "hard"]},
-	{"id": "vesper", "name": "VESPER", "unlock": [9, "hard"]},
+	{"id": "shadow", "name": "SHADOW", "old": [1, "easy"],
+			"rule": {"kind": "total", "stat": "quiet", "need": 10, "how": "UNLOCKS_HOW_QUIET"}},
+	{"id": "casual", "name": "CASUAL", "old": [1, "medium"],
+			"rule": {"kind": "total", "stat": "extracted", "need": 25, "how": "UNLOCKS_HOW_EXTRACT"}},
+	{"id": "tropical", "name": "TROPICAL", "old": [1, "hard"],
+			"rule": {"kind": "score", "need": 123456, "how": "UNLOCKS_HOW_SCORE"}},
+	{"id": "midnight", "name": "MIDNIGHT",
+			"rule": {"kind": "total", "stat": "alarms_stopped", "need": 50, "how": "UNLOCKS_HOW_ALARMS"}},
+	{"id": "silent", "name": "SILENT",
+			"rule": {"kind": "flawless", "setting": "hard", "how": "UNLOCKS_HOW_FLAWLESS"}},
+	{"id": "rebel", "name": "REBEL",
+			"rule": {"kind": "total", "stat": "downed", "need": 500, "how": "UNLOCKS_HOW_DOWN"}},
+	{"id": "future", "name": "FUTURE",
+			"rule": {"kind": "score", "need": 250000, "how": "UNLOCKS_HOW_SCORE"}},
+	{"id": "jungle", "name": "JUNGLE",
+			"rule": {"kind": "total", "stat": "metres", "need": 42195, "how": "UNLOCKS_HOW_METRES"}},
+	{"id": "street", "name": "STREET",
+			"rule": {"kind": "total", "stat": "played", "need": 100, "how": "UNLOCKS_HOW_PLAYED"}},
+	{"id": "bishop", "name": "BISHOP",
+			"rule": {"kind": "meter", "how": "UNLOCKS_HOW_METER"}},
+	{"id": "vesper", "name": "VESPER",
+			"rule": {"kind": "top", "mission": 8, "setting": "hard", "how": "UNLOCKS_HOW_TOP"}},
 ]
 
 ## The other operatives (their own models, in game/player); the rest are CROSS's skins (game/player/skins).
@@ -46,9 +64,9 @@ static func info(id: String) -> Dictionary:
 	return LIST[index_of(id)]
 
 
-## What unlocks it: [mission, setting], or [] when it's always open.
-static func unlock_of(id: String) -> Array:
-	return info(id).get("unlock", [])
+## Its rule (LIST), or {} when it's always open.
+static func rule_of(id: String) -> Dictionary:
+	return info(id).get("rule", {})
 
 
 ## Its model's file and its settings file (the goggles' lenses, Street's ribbons).

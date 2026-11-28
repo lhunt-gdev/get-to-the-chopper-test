@@ -75,6 +75,14 @@ var demo_end_seen := false
 var ios_tip_seen := false
 ## The operative's skin (Skins: UNLOCKS' CONFIRM), one that's unlocked.
 var skin := Skins.DEFAULT
+## The unlock rules (the decision log's "The unlock rules"): his running totals (TOTALS -> a whole
+## number, counted as each run ends: record_run), the skins he's earned (Skins id -> true: once open,
+## open for good), and the dev switches on UNLOCKS (every skin open while dev_all is on, without
+## earning any; BISHOP's meter lines every DEV_METER_STEP s instead of MeterCall.STEP).
+var totals := {}
+var _earned := {}
+var dev_all := false
+var dev_fast_meter := false
 ## The save loaded is from a newer version of the game (its "version" above VERSION): it's played
 ## from as far as this version can read it, but never saved over (save() leaves it as it is).
 var newer_save := false
@@ -89,6 +97,9 @@ const NAME_CHARS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .-"
 const CAST_CHARS := NAME_CHARS + "?"
 ## The endings an entry can have (GameState's END_ ones).
 const ENDINGS := ["extracted", "killed", "captured", "chopper_left", "dead_end"]
+## His running totals (the unlock rules): extractions, quiet ones (the alert never above SNEAKING),
+## alarm boxes stopped, enemies down, whole metres run, and missions played (any ending).
+const TOTALS := ["extracted", "quiet", "alarms_stopped", "downed", "metres", "played"]
 
 
 func _ready() -> void:
@@ -163,7 +174,7 @@ func best_time(n: int, setting: String) -> float:
 ## (his best score there before, -1 if none).
 func record_run(n: int, setting: String, reason: StringName, time: float, stats: Dictionary = {}) -> Dictionary:
 	var was := best_time(n, setting)
-	var out := {"unlocked": [], "new_best": false, "best": was, "was": was}
+	var out := {"unlocked": [], "new_best": false, "best": was, "was": was, "skins": []}
 	if not stats.is_empty():
 		out.merge(add_score(n, setting, reason, stats))
 	if reason == &"extracted" and _valid(n, setting):
@@ -172,8 +183,119 @@ func record_run(n: int, setting: String, reason: StringName, time: float, stats:
 			_best[key(n, setting)] = time
 			out["new_best"] = true
 			out["best"] = time
+	if _valid(n, setting):
+		_count(reason, stats)
+		var news := _earn_by_rules()
+		var top: Dictionary = Skins.rule_of("vesper")
+		if reason == &"extracted" and n == int(top["mission"]) and setting == String(top["setting"]) and int(out.get("rank", 0)) == 1 \
+				and earn_skin("vesper", false):
+			news.append("vesper")
+		out["skins"] = news
 	out["saved"] = save()
 	return out
+
+
+## A run's numbers onto his running totals (not saved: record_run saves).
+func _count(reason: StringName, stats: Dictionary) -> void:
+	var add := {"played": 1, "metres": Score.metres(stats), "downed": maxi(0, int(stats.get("downed", 0))),
+			"alarms_stopped": maxi(0, int(stats.get("alarms_stopped", 0)))}
+	if reason == &"extracted":
+		add["extracted"] = 1
+		if int(stats.get("top_alert", 1)) <= 1:
+			add["quiet"] = 1
+	for k in add:
+		totals[k] = int(totals.get(k, 0)) + int(add[k])
+
+
+## A running total (TOTALS), 0 before any.
+func total(stat: String) -> int:
+	return int(totals.get(stat, 0))
+
+
+## His best score in one mission, over all his boards (0 before any).
+func best_any_score() -> int:
+	var best := 0
+	for k in _boards:
+		for e in _boards[k]:
+			best = maxi(best, int(e["score"]))
+	return best
+
+
+## Whether he's got out of a mission on `setting` without taking a hit (his boards' entries).
+func flawless_on(setting: String) -> bool:
+	for k in _boards:
+		if String(k).get_slice(":", 1) != setting:
+			continue
+		for e in _boards[k]:
+			if e["ending"] == "extracted" and int(e["raw"].get("hits", 1)) == 0:
+				return true
+	return false
+
+
+## Whether a skin's rule is met by what he's done (the totals, his boards); BISHOP's and VESPER's are
+## earned as they happen (earn_skin), never worked out after.
+func rule_met(id: String) -> bool:
+	var r := Skins.rule_of(id)
+	match String(r.get("kind", "")):
+		"total":
+			return total(String(r["stat"])) >= int(r["need"])
+		"score":
+			return best_any_score() > int(r["need"])
+		"flawless":
+			return flawless_on(String(r["setting"]))
+	return false
+
+
+## How far he's got with a skin's rule: [have, need] (a score's: his best and the score to beat);
+## [] for a rule with no count.
+func rule_progress(id: String) -> Array:
+	var r := Skins.rule_of(id)
+	match String(r.get("kind", "")):
+		"total":
+			return [mini(total(String(r["stat"])), int(r["need"])), int(r["need"])]
+		"score":
+			return [best_any_score(), int(r["need"])]
+	return []
+
+
+## Every skin whose rule is met now, earned (not saved): the ones newly earned, in UNLOCKS' order.
+func _earn_by_rules() -> Array:
+	var news := []
+	for id in Skins.ids():
+		if not _earned.has(id) and not Skins.rule_of(id).is_empty() and rule_met(id):
+			_earned[id] = true
+			news.append(id)
+	return news
+
+
+## Earns a skin (BISHOP's meter, VESPER's top score): true if it's new. Saved at once unless `now`
+## is false (record_run saves).
+func earn_skin(id: String, now := true) -> bool:
+	if not Skins.has(id) or _earned.has(id) or Skins.rule_of(id).is_empty():
+		return false
+	_earned[id] = true
+	if now:
+		save()
+	return true
+
+
+## Whether he's earned it (dev_all aside).
+func skin_earned(id: String) -> bool:
+	return Skins.has(id) and (Skins.rule_of(id).is_empty() or _earned.has(id))
+
+
+## The dev switches (UNLOCKS' hidden DEV row), saved. Locking again: a skin he's wearing but hasn't
+## earned goes back to CROSS.
+func set_dev_all(on: bool) -> void:
+	dev_all = on
+	if not on and not skin_earned(skin):
+		skin = Skins.DEFAULT
+	save()
+
+
+func set_dev_fast_meter(on: bool) -> void:
+	dev_fast_meter = on
+	save()
 
 
 ## He got out of mission n on `setting` (no time: record_run is the game's): it's cleared, and what
@@ -412,12 +534,9 @@ func mark_ios_tip() -> void:
 		save()
 
 
-## Whether a skin is open (Skins.LIST): always, or once he's got out of its mission on its setting.
+## Whether a skin is open (Skins.LIST): always, once he's earned it, or with the dev switch on.
 func skin_unlocked(id: String) -> bool:
-	if not Skins.has(id):
-		return false
-	var u := Skins.unlock_of(id)
-	return u.is_empty() or _cleared.has(key(int(u[0]), String(u[1])))
+	return Skins.has(id) and (dev_all or skin_earned(id))
 
 
 ## UNLOCKS' CONFIRM: wears `id` from now on (saved at once). Not a locked one.
@@ -439,8 +558,10 @@ func reset() -> void:
 func to_data() -> Dictionary:
 	var u := _unlocked.keys()
 	var c := _cleared.keys()
+	var earned := _earned.keys()
 	u.sort()
 	c.sort()
+	earned.sort()
 	var b := {}
 	for k in _best:
 		b[k] = _best[k]
@@ -449,7 +570,8 @@ func to_data() -> Dictionary:
 		if not _boards[k].is_empty():
 			boards[k] = _boards[k].duplicate(true)
 	return {"version": VERSION, "unlocked": u, "cleared": c, "best": b, "last": last, "boards": boards, "name": last_name, "seq": _seq,
-			"tips": tips_seen(), "demo_end": demo_end_seen, "ios_tip": ios_tip_seen, "skin": skin}
+			"tips": tips_seen(), "demo_end": demo_end_seen, "ios_tip": ios_tip_seen, "skin": skin,
+			"totals": totals.duplicate(), "earned": earned, "dev_all": dev_all, "dev_fast_meter": dev_fast_meter}
 
 
 ## From a save (as to_data gives it). Anything it can't read (a missing or broken file, a key that
@@ -470,6 +592,10 @@ func from_data(data: Variant) -> void:
 	demo_end_seen = false
 	ios_tip_seen = false
 	skin = Skins.DEFAULT
+	totals.clear()
+	_earned.clear()
+	dev_all = false
+	dev_fast_meter = false
 	if data is Dictionary:
 		# (the demo pass's, version 4; an older save has none: every tip still to show)
 		var tips = data.get("tips")
@@ -516,6 +642,28 @@ func from_data(data: Variant) -> void:
 	_unlocked[FIRST] = true
 	for k in _cleared:  # (got out of it, so it was open)
 		_unlocked[k] = true
+	# The unlock rules: his totals (whole numbers, 0 or more), the skins he's earned, the dev
+	# switches. A save from before them (no "earned") keeps what the first pass opened (Skins "old":
+	# clearing mission 1 on a setting), and starts the totals at 0.
+	if data is Dictionary:
+		var t = data.get("totals")
+		if t is Dictionary:
+			for k in TOTALS:
+				var v = t.get(k)
+				if (v is int or v is float) and is_finite(float(v)) and float(v) >= 0.0:
+					totals[k] = int(v)
+		var earned = data.get("earned")
+		if earned is Array:
+			for id in earned:
+				if (id is String or id is StringName) and Skins.has(String(id)) and not Skins.rule_of(String(id)).is_empty():
+					_earned[String(id)] = true
+		else:
+			for sk: Dictionary in Skins.LIST:
+				if sk.has("old") and _cleared.has(key(int(sk["old"][0]), String(sk["old"][1]))):
+					_earned[String(sk["id"])] = true
+		dev_all = data.get("dev_all") == true
+		dev_fast_meter = data.get("dev_fast_meter") == true
+	_earn_by_rules()  # (his boards already meet a score rule, say)
 	# (a skin he's chosen, if it's one there is and it's open: an older save has none)
 	if data is Dictionary and (data.get("skin") is String or data.get("skin") is StringName) and skin_unlocked(String(data["skin"])):
 		skin = String(data["skin"])

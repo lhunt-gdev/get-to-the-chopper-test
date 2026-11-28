@@ -625,6 +625,9 @@ func _ready() -> void:
 	_frontend.typed.connect(func() -> void: _audio.play("tick", -8.0, 0.05, "UI"))
 	_frontend.briefing_cue.connect(func(sound: String, db: float) -> void: _audio.play(sound, db, 0.0, "UI"))
 	_frontend.debrief_opened.connect(_on_debrief_opened)
+	# The debrief's call (the unlock rules): the codec's ring as it comes in; a skin won, the jingle.
+	_frontend.meter_called.connect(func() -> void: _audio.play("codec"))
+	_frontend.skin_fanfare.connect(func() -> void: _audio.play("jingle"))
 	# UNLOCKS: the skin shown, on him behind the menu (dark when it's a locked one).
 	_frontend.skin_shown.connect(func(id: String, locked: bool) -> void:
 		if not _started:
@@ -10621,7 +10624,7 @@ func _on_run_ended(reason: StringName) -> void:
 	stats["unlocked"] = rec["unlocked"]
 	stats["new_best"] = rec["new_best"]
 	stats["was_best"] = rec["was"]
-	for k in ["score", "rank", "seq", "new_best_score", "score_was"]:
+	for k in ["score", "rank", "seq", "new_best_score", "score_was", "skins"]:
 		stats[k] = rec[k]
 	last_stats = stats
 	if reason == GameState.END_KILLED and _player.dying:

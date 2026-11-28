@@ -5154,8 +5154,12 @@ func _test_unlocks() -> void:
 	_check(prog.skin == "cross" and prog.skin_unlocked("cross") and locked_all and not prog.choose_skin("shadow") and prog.skin == "cross",
 			"unlocks: a fresh save wears CROSS; the rest locked, and a locked one can't be picked")
 	prog.record_extraction(1, "easy")
+	_check(not prog.skin_unlocked("shadow"), "unlocks: clearing mission 1 no longer opens a skin (the unlock rules)")
+	await _test_unlock_rules(prog)
+	prog.from_data({})
+	prog.earn_skin("shadow")
 	_check(prog.skin_unlocked("shadow") and not prog.skin_unlocked("casual") and prog.choose_skin("shadow") and prog.skin == "shadow",
-			"unlocks: getting out of mission 1 on EASY opens SHADOW, and it can be picked")
+			"unlocks: an earned skin can be picked")
 	var data: Dictionary = prog.to_data()
 	prog.from_data(data)
 	var kept: bool = prog.skin == "shadow"
@@ -5167,7 +5171,7 @@ func _test_unlocks() -> void:
 	_check(kept and locked_falls and prog.skin == "cross", "unlocks: the pick saved and read back; a locked or unknown one in a save is CROSS")
 	# The screen.
 	prog.from_data({})
-	prog.record_extraction(1, "easy")
+	prog.earn_skin("shadow")
 	var FE: GDScript = load("res://game/ui/menu/frontend.gd")
 	var fe = FE.new()
 	root.add_child(fe)
@@ -5193,6 +5197,30 @@ func _test_unlocks() -> void:
 	c.press(c.centre(1))
 	c.release(c.centre(1))  # (a tap on the tile right of it)
 	_check(swiped and fe.skin_showing() == "shadow" and shown.back() == ["shadow", false], "unlocks: a swipe moves one along, a tap on a tile shows it")
+	# The hidden DEV row: five taps on the title show it; UNLOCK ALL opens every one, LOCK AGAIN locks
+	# them back; FAST METER.
+	var hidden: bool = fe._dev_row.size() == 2 and not fe._dev_row[0].visible
+	for i in 4:
+		fe.dev_tap()
+	var four: bool = not fe._dev_row[0].visible
+	fe.dev_tap()
+	var row_ok: bool = fe._dev_row[0].visible and fe._dev_row[0].text == "DEV: UNLOCK ALL" and fe._dev_row[1].text == "DEV: FAST METER"
+	fe.dev_toggle_all()
+	var all_open := Skins.ids().all(func(id: String) -> bool: return prog.skin_unlocked(id))
+	var vesper_picked: bool = prog.choose_skin("vesper")
+	fe.dev_toggle_all()
+	var relocked: bool = not prog.skin_unlocked("vesper") and prog.skin == "cross" and prog.skin_unlocked("shadow") and fe._dev_row[0].text == "DEV: UNLOCK ALL"
+	fe.dev_toggle_meter()
+	var mc := MeterCall.new()
+	var fast: bool = prog.dev_fast_meter and is_equal_approx(mc.step(), MeterCall.DEV_STEP) and fe._dev_row[1].text == "DEV: SLOW METER"
+	fe.dev_toggle_meter()
+	var slow_again: bool = is_equal_approx(mc.step(), MeterCall.STEP)
+	mc.free()
+	_check(hidden and four and row_ok and all_open and vesper_picked and relocked and fast and slow_again,
+			"unlocks: the hidden DEV row (five taps on the title): UNLOCK ALL opens every one, LOCK AGAIN locks them back (a locked one worn goes back to CROSS), FAST METER")
+	fe.show_skin(Skins.index_of("rebel"))
+	_check(fe._skin_line.text.replace("\n", " ") == "DOWN 500 ENEMIES (0/500)", "unlocks: a locked one's line says what opens it and how far he's got (%s)" % fe._skin_line.text)
+	fe.show_skin(Skins.index_of("cross"))
 	fe.leave_unlocks()
 	await process_frame
 	_check(not fe.in_unlocks() and prog.skin == "cross" and shown.back() == ["cross", false], "unlocks: BACK without CONFIRM puts the one he had back on")
@@ -5220,6 +5248,86 @@ func _test_unlocks() -> void:
 	r.free()
 	prog.from_data(saved)
 	prog.save_path = saved_path
+
+
+## The decision log's "The unlock rules": the totals counted as each run ends, each rule opening its
+## skin (and saying so: record_run "skins"), once open open for good, saved; a save from before keeps
+## what the first pass opened; BISHOP's meter on the caught debrief; VESPER's top score.
+func _test_unlock_rules(prog: Node) -> void:
+	prog.from_data({})
+	var quiet := {"distance": 800.0, "downed": 5, "alarms_stopped": 1, "top_alert": 1, "spare": 20.0, "hits": 1, "time": 70.0}
+	var news := []
+	for i in 10:
+		news.append(prog.record_run(1, "easy", &"extracted", 70.0, quiet)["skins"])
+	var counted: bool = prog.total("played") == 10 and prog.total("extracted") == 10 and prog.total("quiet") == 10 \
+			and prog.total("downed") == 50 and prog.total("alarms_stopped") == 10 and prog.total("metres") == 8000
+	_check(counted and news[8].is_empty() and news[9] == ["shadow"] and prog.skin_unlocked("shadow") and not prog.skin_unlocked("casual"),
+			"unlock rules: the totals counted as runs end; SHADOW on the 10th quiet extraction, said once")
+	var loud := quiet.duplicate()
+	loud["top_alert"] = 2
+	prog.record_run(1, "easy", &"captured", 40.0, {"distance": 300.0, "downed": 2, "top_alert": 3})
+	_check(prog.total("played") == 11 and prog.total("extracted") == 10 and prog.total("quiet") == 10 and prog.total("downed") == 52,
+			"unlock rules: a run that didn't get out counts as played, not as an extraction")
+	# A big score on HARD, no hit: TROPICAL (over 123,456) and SILENT (HARD, no hit).
+	var clean := quiet.duplicate()
+	clean["hits"] = 0
+	var r: Dictionary = prog.record_run(1, "hard", &"extracted", 70.0, clean)
+	_check(int(r["score"]) > 123456 and r["skins"].has("tropical") and r["skins"].has("silent") and prog.best_any_score() == int(r["score"])
+			and (r["skins"].has("future") == (int(r["score"]) > 250000)),
+			"unlock rules: over 123,456 in one mission opens TROPICAL; an extraction on HARD without a hit, SILENT (%d)" % int(r["score"]))
+	# Saved: the totals and what's earned; once open, open for good.
+	var data: Dictionary = prog.to_data()
+	prog.from_data(JSON.parse_string(JSON.stringify(data)))
+	_check(prog.total("played") == 12 and prog.skin_earned("shadow") and prog.skin_earned("silent") and prog.skin_earned("tropical"),
+			"unlock rules: the totals and the skins earned saved and read back")
+	# A save from before the rules (no "earned"): what clearing mission 1 opened stays open.
+	prog.from_data({"version": 4, "cleared": ["1:easy", "1:medium"]})
+	_check(prog.skin_unlocked("shadow") and prog.skin_unlocked("casual") and not prog.skin_unlocked("tropical") and prog.total("played") == 0,
+			"unlock rules: a save from before keeps SHADOW and CASUAL (cleared mission 1 on EASY and MEDIUM), totals from 0")
+	# VESPER: an extraction from mission 8 on HARD at No. 1 on its board.
+	prog.from_data({})
+	var v: Dictionary = prog.record_run(8, "medium", &"extracted", 70.0, clean)
+	var not_medium: bool = not prog.skin_unlocked("vesper") and int(v["rank"]) == 1
+	v = prog.record_run(8, "hard", &"extracted", 70.0, clean)
+	_check(not_medium and v["skins"].has("vesper") and prog.skin_unlocked("vesper"), "unlock rules: VESPER for the top score on mission 8 HARD (not MEDIUM)")
+	# BISHOP: the meter, a call every STEP s, the fifth opens him; the game in the background starts it again.
+	prog.from_data({})
+	var call := MeterCall.new()
+	root.add_child(call)
+	var calls := [0]
+	var opened := []
+	call.called.connect(func() -> void: calls[0] += 1)
+	call.unlocked.connect(func(id: String) -> void: opened.append(id))
+	call.start_meter()
+	call._process(MeterCall.STEP - 1.0)
+	var quiet_yet: bool = calls[0] == 0 and not call.visible
+	call._process(2.0)
+	var first: bool = calls[0] == 1 and call.visible and call._name.text == "BISHOP" and call._text.text.replace("\n", " ") == L10n.t("UNLOCKS_METER_1")
+	call._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var again: bool = call.said == 0 and call.elapsed == 0.0
+	for i in 5:
+		call._process(MeterCall.STEP + 0.1)
+	_check(quiet_yet and first and again and call.said == 5 and calls[0] == 6 and opened == ["bishop"] and prog.skin_unlocked("bishop") and not call.running
+			and call._after.text == "BISHOP UNLOCKED",
+			"unlock rules: BISHOP's meter: a call every 2 minutes, the game going to the background starts it again, the fifth opens him")
+	call.free()
+	# On the debrief: caught (and BISHOP not earned) starts the meter; a skin opened is said.
+	prog.from_data({})
+	var FE: GDScript = load("res://game/ui/menu/frontend.gd")
+	var fe = FE.new()
+	root.add_child(fe)
+	fe.show_end(&"captured", {"mission": 1, "setting": "easy", "skins": ["street"]})
+	await process_frame
+	var meter_on: bool = fe._call != null and fe._call.running
+	var said := false
+	for l in fe.find_children("*", "Label", true, false):
+		said = said or (l as Label).text == "SKIN UNLOCKED: STREET"
+	prog.earn_skin("bishop")
+	fe.show_end(&"captured", {"mission": 1, "setting": "easy"})
+	await process_frame
+	_check(meter_on and said and not fe._call.running and FE.skin_lines(["midnight", "vesper"]) == PackedStringArray(["SKIN UNLOCKED: MIDNIGHT", "VESPER UNLOCKED"]),
+			"unlock rules: caught, the debrief starts BISHOP's meter (not once he's earned); a skin a run opened is said under the buttons")
+	fe.free()
 
 
 ## The scoreboard on screen: the debrief's SCORE line rolling up to the score, the multiplier, NEW
@@ -6610,7 +6718,7 @@ func _test_buttons_level() -> void:
 const L10N_LOCALES := ["en", L10n.PSEUDO, "lb"]
 ## The longest value each {place} can be given, for the fit checks (those in words are looked up in the
 ## language being checked: _l10n_args).
-const L10N_SAMPLES := {"n": "99", "rank": "10", "time": "9:59.9", "score": "999,999"}
+const L10N_SAMPLES := {"n": "99", "rank": "10", "time": "9:59.9", "score": "999,999", "need": "999,999", "have": "999,999"}
 
 
 ## The tables: strings.csv (the id, the English, where it shows, its room: _fit, a note) and each
@@ -6751,6 +6859,7 @@ func _l10n_args() -> Dictionary:
 	a["setting"] = _l10n_longest(RouteGraph.SETTINGS.map(func(s: String) -> String: return L10n.setting_name(s)))
 	a["settings"] = " + ".join(RouteGraph.SETTINGS.map(func(s: String) -> String: return L10n.setting_name(s)))
 	a["move"] = _l10n_longest([L10n.t("HUD_MOVE_SWIPE"), L10n.t("HUD_MOVE_TAP")])
+	a["name"] = _l10n_longest(Skins.LIST.map(func(s: Dictionary) -> String: return String(s["name"])))
 	return a
 
 

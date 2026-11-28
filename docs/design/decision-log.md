@@ -155,6 +155,25 @@ Behaviour by alert level: see the table in the Point 2 discussion. It's also sum
 - **What:** CROSS's own model (his mesh, joints, hands and goggles), its texture repainted: his urban grey camo (shirt and trousers) made a woodland jungle camo of greens, brown and black, its blotches where his are; his grey vest, pouches and knee pads tinted olive drab; and dark green and black camouflage paint streaked across his face under the goggles (a band across his nose, two streaks down each cheek), as a jungle soldier's. His gloves, boots and goggles stay black. Built to `game/player/skins/jungle.glb` from `cross.glb` (no rebuild of the model).
 - **Not yet:** as the other skins: nothing in the game loads it.
 
+### DECIDED — The unlock rules (user, 2026-11-28; V2 only)
+- **Why (user):** "i like the unlock screen but have some changes for the unlock rules": Bishop, "leave the meter running [leave the end screen open when caught for 10 minutes] (Every 2 minutes while the caught end screen is open Bishop will say something funny or sarcastic about the meter still running.)"; Vesper, "Finish mission 9 on hard with top score [lets make it feel like an achievement]", then "make it for mission 8, that gives player one final mission to use her"; the others "can be linked to doing something a certain amount of times or getting a certain score on the high score board. example - kill 100 enemies / score over 123456 points in one mission". The rules below were proposed and the user said "the others are fine for me", with "Get out" reworded ("does imediatly make sense"): EXTRACT.
+- **The rules** (CROSS always open):
+  - **SHADOW:** extract 10 times without raising the alert (the run's alert never above SNEAKING).
+  - **CASUAL:** extract 25 times.
+  - **TROPICAL:** score over 123,456 in one mission.
+  - **MIDNIGHT:** stop 50 alarm boxes in all.
+  - **SILENT:** extract on HARD without taking a hit.
+  - **REBEL:** down 500 enemies in all.
+  - **FUTURE:** score over 250,000 in one mission (above the top of mission 1's HARD board, 240,150).
+  - **JUNGLE:** run 42,195 m in all (a marathon).
+  - **STREET:** play 100 missions, any ending.
+  - **BISHOP, "leave the meter running":** caught, leave the debrief open. Every 2 minutes the General (BISHOP: his card from the conversations) cuts in across the top of the debrief with a line, typed out with the call's sound; the fifth, at 10 minutes, unlocks him. Only while the debrief is up and the game in front: leaving it (the board, the name entry, a retry) or the game going to the background starts it again. His lines (the user's draft, in his voice): "THE CHOPPER'S STILL ON THE METER, SON. CAPTURED OR NOT." / "FOUR MINUTES. THAT'S A COFFEE MACHINE YOU'RE SITTING ON." / "I'VE SEEN GLACIERS MAKE FASTER EXITS." / "AT THIS RATE THE INVOICE WILL OUTLIVE US ALL." / "FINE! I'M COMING DOWN THERE MYSELF." Then BISHOP UNLOCKED.
+  - **VESPER:** finish mission 8 on HARD with the top score: extract, and the run's score is No. 1 on that board (VESPER's own entry tops mission 1's boards, so it means beating her). An achievement: on the debrief, the extraction jingle again, her card across the top with "NOT BAD. SHALL WE?" and VESPER UNLOCKED. Mission 8 isn't built yet, so she can't be won yet.
+- **Counting:** totals (extractions, quiet extractions, alarm boxes stopped, enemies down, metres, missions played) are kept in the save from this update on (a save from before starts them at 0). The score rules and SILENT also read the runs already on his boards. Once a skin's open it stays open. Skins opened by the first pass (SHADOW, CASUAL, TROPICAL for clearing mission 1) stay open.
+- **On UNLOCKS:** a locked one's line says what opens it and how far he's got: "DOWN 500 ENEMIES (137/500)", "SCORE OVER 123,456 IN ONE MISSION (BEST 98,750)".
+- **On the debrief:** a run that opens one says so under the buttons, with the others: "SKIN UNLOCKED: MIDNIGHT".
+- **The dev button (user: "need to add a dev button so i can unlock and test all in game"):** hidden on UNLOCKS: five taps on its title show a DEV row: UNLOCK ALL / LOCK AGAIN (back to what's really been earned), and FAST METER (BISHOP's lines every 20 seconds instead of 2 minutes, so his unlock can be tried). Saved with the progress until switched off.
+
 ### PROPOSED — UNLOCKS: picking the operative's skin (user, 2026-11-12; V2 only)
 - **Why (user):** "There can be a section accesable via the menu called Unlocks or something where the player can swap the skins on the model behind. The UI should show a carousel style selector with the skins along the lower part of the screen, as the player switches to the next skin it live updates Corss' model on screen, if skin is locked there will be a lock icon infront of the model and the model will be dark so not to show the details of the skin, when if skin is unlocked and currently being viewed it is used as the active skin if the player press confirm its locked in and there should be a back button to main menu, if player backs out without selecting a skin it reverts back to previously active skin."
 - **Where:** UNLOCKS on the main menu. It opens over the menu's scene, CROSS in his ready stance behind it, the menu's logo and buttons gone so he's in full view.
@@ -162,7 +181,7 @@ Behaviour by alert level: see the table in the Point 2 discussion. It's also sum
 - **Live on the model:** moving to a tile swaps the model behind at once (the same model the run uses: every pose, his gun, Street's ribbons). Unlocked, he's shown as he is. **Locked:** the model is dark, a silhouette with no detail of the skin, with a padlock in front of him and, under the name, what unlocks it.
 - **CONFIRM:** under the name, while an unlocked one is shown: it becomes the active skin, saved, and you're back at the main menu. Not there while a locked one is shown.
 - **BACK:** back to the main menu; anything looked at but not confirmed is dropped, and the skin active before is back on the model.
-- **What unlocks each (a first pass, to be set by the user):** CROSS is always open. Each of the others opens on getting out of a mission on a setting: mission 1 EASY / MEDIUM / HARD open SHADOW / CASUAL / TROPICAL; mission 2's open MIDNIGHT / SILENT / REBEL; mission 3's FUTURE / JUNGLE / STREET; BISHOP mission 6 HARD and VESPER mission 9 HARD. Only mission 1 is built, so only its three can be opened yet.
+- **What unlocks each:** set by the user (2026-11-28): see "The unlock rules" below. (The first pass, getting out of a mission on a setting, is replaced.)
 - **In the run:** the active skin is the operative in the run, the menu and every scene he's in. Vesper's shorter (93%): her gun and the camera are as they are for now (the decision log's "Vesper").
 
 ### PROPOSED — CROSS's hands on every operative (user, 2026-11-11; V2 only)

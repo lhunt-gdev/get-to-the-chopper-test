@@ -33,6 +33,10 @@ signal score_stamped(kind: String)
 ## UNLOCKS: the skin to show on the model behind now (Skins id), and whether it's a locked one (shown
 ## dark). On BACK, the active one again.
 signal skin_shown(id: String, locked: bool)
+## The debrief's call at the bottom (MeterCall): one coming in (the codec's ring), and a skin won with
+## a fanfare (VESPER's top score: the extraction jingle again).
+signal meter_called
+signal skin_fanfare
 
 ## END_TALK: the end-of-mission conversation (a Briefing), between the run and the debrief (END).
 ## MISSIONS: the mission select, after MISSION SELECT; MISSION: one mission's screen after it (its
@@ -105,6 +109,11 @@ var _skin_name: Label
 var _skin_line: Label
 var _skin_confirm: Button
 var _skin_lock: Control
+## UNLOCKS' hidden DEV row (the decision log's "The unlock rules": five taps on the title), its taps.
+var _dev_taps := 0
+var _dev_row: Array[Button] = []
+## The debrief's call along the bottom (BISHOP's meter, VESPER's win), while it's up.
+var _call: MeterCall
 var _carousel: Control
 ## The scoreboard shown (or last shown): its mission and setting, where its BACK goes, and his entry
 ## to blink on it (its seq; 0: none).
@@ -280,6 +289,16 @@ static func unlock_lines(news: Array, from: int) -> PackedStringArray:
 ## A run time as the tally shows it (minutes, seconds, tenths: "1:21.4").
 static func time_text(seconds: float) -> String:
 	return Tally.value_text(["", "time", seconds], 1, 1)
+
+
+## The debrief's lines for the skins a run opened (Skins ids: Progress.record_run "skins"): "SKIN
+## UNLOCKED: MIDNIGHT"; the other operatives "BISHOP UNLOCKED".
+static func skin_lines(ids: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in ids:
+		var name := String(Skins.info(String(id))["name"])
+		out.append(L10n.f("DEBRIEF_OPERATIVE" if Skins.OPERATIVES.has(String(id)) else "DEBRIEF_SKIN", {"name": name}))
+	return out
 
 
 ## The debrief's line for a new best time (Progress.record_run): "NEW BEST TIME" for his first time
@@ -833,6 +852,7 @@ func _build_end() -> void:
 	if best != "":
 		lines.append(best)
 	lines.append_array(unlock_lines(_end_stats.get("unlocked", []), n))
+	lines.append_array(skin_lines(_end_stats.get("skins", [])))
 	for line in lines:
 		for part in UiKit.wrap(line, END_LINE_W):
 			var l := UiKit.label(part, 8, UiKit.AMBER if line == best else UiKit.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
@@ -854,6 +874,8 @@ func _build_end() -> void:
 		if map != null:
 			map.finish()
 		tally.skip()
+		if _call != null and is_instance_valid(_call):
+			_call.finish()
 	skip.pressed.connect(show_all)
 	_root.add_child(skip)
 	if _end_done:
@@ -867,8 +889,22 @@ func _build_end() -> void:
 	tally.stamped.connect(func() -> void: score_stamped.emit(tally.outcome_kind))
 	# Once it's all shown: the name entry after a beat, if the run made the board and has no name yet
 	# (user: up to 8 letters on big keys, filled in with CROSS); else it's simply done.
+	# Across the top, above the title box: BISHOP's meter (caught, and he's not earned yet), or
+	# VESPER's win once it's all shown (the decision log's "The unlock rules").
+	_call = MeterCall.new()
+	_call.position = Vector2(14, 3)
+	_call.size = Vector2(w - 28, MeterCall.H)
+	_root.add_child(_call)
+	_call.called.connect(func() -> void: meter_called.emit())
+	_call.typed.connect(func() -> void: typed.emit())
+	if _end_reason == &"captured" and not Progress.skin_earned("bishop"):
+		_call.start_meter()
+	var won_vesper: bool = (_end_stats.get("skins", []) as Array).has("vesper")
 	tally.finished.connect(func() -> void:
 		_end_done = true
+		if won_vesper and not _call.visible:
+			skin_fanfare.emit()
+			_call.say("VESPER", MeterCall.BRIEFER, L10n.t("UNLOCKS_VESPER_WON"), L10n.f("DEBRIEF_OPERATIVE", {"name": "VESPER"}))
 		if not _name_pending:
 			return
 		var beat := Timer.new()
@@ -1258,7 +1294,36 @@ func _build_unlocks() -> void:
 	right.offset_bottom = right.offset_top + 20
 	_skin_confirm = _button(L10n.t("UNLOCKS_CONFIRM"), v.y - 66.0, confirm_skin)
 	_button(L10n.t("COMMON_BACK"), v.y - 34.0, leave_unlocks).grab_focus()
+	# The hidden DEV row: five taps on the title (DevTaps over it) show it under the subtitle.
+	_dev_taps = 0
+	_dev_row.clear()
+	var taps := DevTaps.new(dev_tap)
+	taps.position = Vector2(0, 28)
+	taps.size = Vector2(v.x, 30)
+	_root.add_child(taps)
+	for i in 2:
+		var b := _button("", 80.0, dev_toggle_all if i == 0 else dev_toggle_meter)
+		b.offset_left = -126.0 if i == 0 else 2.0
+		b.offset_right = -2.0 if i == 0 else 126.0
+		b.visible = false
+		_dev_row.append(b)
+	if Progress.dev_all or Progress.dev_fast_meter:
+		_show_dev_row()
 	show_skin(_skin_at)
+
+
+## UNLOCKS' title as a tap area for the hidden DEV row (it takes the taps, shows nothing).
+class DevTaps extends Control:
+	var on_tap: Callable
+
+	func _init(c: Callable) -> void:
+		on_tap = c
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+			on_tap.call()
+			accept_event()
 
 
 ## UNLOCKS, from the bottom of the screen up (px): the name's line, and the carousel's top.
@@ -1284,15 +1349,58 @@ func show_skin(i: int) -> void:
 		_skin_line.text = L10n.t("UNLOCKS_ACTIVE") if id == Progress.skin else ""
 		_skin_line.add_theme_color_override("font_color", UiKit.GREEN)
 	else:
-		var u := Skins.unlock_of(id)
-		_skin_line.text = "
-".join(UiKit.wrap(L10n.f("UNLOCKS_HOW", {"n": int(u[0]), "setting": L10n.t("SETTING_" + String(u[1]).to_upper())}), 240.0))
+		_skin_line.text = "\n".join(UiKit.wrap(how_text(id), 240.0))
 		_skin_line.add_theme_color_override("font_color", UiKit.AMBER)
 	_skin_confirm.visible = open
 	_skin_lock.visible = not open
 	_carousel.queue_redraw()
 	skin_shown.emit(id, not open)
 	_fit_hits()
+
+
+## What opens a locked skin, and how far he's got (the decision log's "The unlock rules"): "DOWN 500
+## ENEMIES (137/500)", "SCORE OVER 123,456 IN ONE MISSION (BEST 98,750)".
+func how_text(id: String) -> String:
+	var r := Skins.rule_of(id)
+	if r.is_empty():
+		return ""
+	var have := Progress.rule_progress(id)
+	var args := {"need": Score.format(int(r.get("need", 0))), "have": Score.format(int(have[0])) if not have.is_empty() else "",
+			"n": int(r.get("mission", 0)), "setting": L10n.setting_name(String(r.get("setting", "hard")))}
+	return L10n.f(String(r["how"]), args)
+
+
+## UNLOCKS' hidden DEV row (user: "need to add a dev button so i can unlock and test all in game"):
+## a tap on the title; the fifth shows it (and it's there from the start while a switch is on).
+func dev_tap() -> void:
+	_dev_taps += 1
+	if _dev_taps >= 5:
+		_show_dev_row()
+
+
+func _show_dev_row() -> void:
+	for b in _dev_row:
+		b.visible = true
+	_dev_text()
+
+
+func _dev_text() -> void:
+	if _dev_row.size() == 2:
+		_dev_row[0].text = L10n.t("UNLOCKS_DEV_LOCK" if Progress.dev_all else "UNLOCKS_DEV_ALL")
+		_dev_row[1].text = L10n.t("UNLOCKS_DEV_SLOW" if Progress.dev_fast_meter else "UNLOCKS_DEV_FAST")
+
+
+## DEV: every skin open, or locked again (back to what he's earned).
+func dev_toggle_all() -> void:
+	Progress.set_dev_all(not Progress.dev_all)
+	_dev_text()
+	show_skin(_skin_at)
+
+
+## DEV: BISHOP's meter lines every 20 s, or every 2 minutes again.
+func dev_toggle_meter() -> void:
+	Progress.set_dev_fast_meter(not Progress.dev_fast_meter)
+	_dev_text()
 
 
 ## The one shown in UNLOCKS (its Skins id).

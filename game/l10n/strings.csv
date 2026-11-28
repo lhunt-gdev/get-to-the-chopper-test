@@ -12,7 +12,28 @@ MENU_UNLOCKS,UNLOCKS,"Main menu: a button; the skins screen's title (big letters
 UNLOCKS_SUB,PICK YOUR LOOK AND CONFIRM,UNLOCKS: under the title,8:240,
 UNLOCKS_CONFIRM,CONFIRM,"UNLOCKS: a button (wear the one shown from now on)",8:150,
 UNLOCKS_ACTIVE,ACTIVE,"UNLOCKS: under the name of the one he wears now",8:240,
-UNLOCKS_HOW,ESCAPE MISSION {n} ON {setting} TO UNLOCK,"UNLOCKS: under a locked one's name (what opens it)",8:240x2,"{n}: a mission's number; {setting}: a difficulty (EASY)"
+UNLOCKS_HOW_QUIET,EXTRACT {need} TIMES WITHOUT RAISING THE ALERT ({have}/{need}),"UNLOCKS: under a locked skin's name (SHADOW: what opens it, how far he's got)",8:240x2,"{need}, {have}: numbers (10, 3). Without raising the alert: the alert stays at SNEAKING all run."
+UNLOCKS_HOW_EXTRACT,EXTRACT {need} TIMES ({have}/{need}),UNLOCKS: under a locked skin's name (CASUAL),8:240x2,EXTRACT: get out at the chopper.
+UNLOCKS_HOW_SCORE,SCORE OVER {need} IN ONE MISSION (BEST {have}),"UNLOCKS: under a locked skin's name (TROPICAL, FUTURE)",8:240x2,"{need}, {have}: scores (123,456; his best so far)"
+UNLOCKS_HOW_ALARMS,STOP {need} ALARM BOXES ({have}/{need}),UNLOCKS: under a locked skin's name (MIDNIGHT),8:240x2,""
+UNLOCKS_HOW_FLAWLESS,EXTRACT ON {setting} WITHOUT TAKING A HIT,UNLOCKS: under a locked skin's name (SILENT),8:240x2,{setting}: a difficulty (HARD)
+UNLOCKS_HOW_DOWN,DOWN {need} ENEMIES ({have}/{need}),UNLOCKS: under a locked skin's name (REBEL),8:240x2,DOWN: shoot down
+UNLOCKS_HOW_METRES,RUN {need} M IN ALL ({have}/{need}),"UNLOCKS: under a locked skin's name (JUNGLE: a marathon, 42,195 m)",8:240x2,M: metres
+UNLOCKS_HOW_PLAYED,PLAY {need} MISSIONS ({have}/{need}),UNLOCKS: under a locked skin's name (STREET: any ending),8:240x2,""
+UNLOCKS_HOW_METER,"WHEN CAUGHT, LEAVE THE METER RUNNING","UNLOCKS: under BISHOP's name while he's locked (a hint: caught, leave the end screen open)",8:240x2,"JOKE: The chopper's rented by the minute (""on the meter""), like a taxi."
+UNLOCKS_HOW_TOP,FINISH MISSION {n} ON {setting} WITH THE TOP SCORE,UNLOCKS: under VESPER's name while she's locked,8:240x2,{n}: a mission's number; {setting}: a difficulty (HARD)
+UNLOCKS_METER_1,"THE CHOPPER'S STILL ON THE METER, SON. CAPTURED OR NOT.","The end screen when CROSS is caught, left open: BISHOP's call after 2 minutes",8:182x3,JOKE: The stingy General: the rented chopper is still costing him.
+UNLOCKS_METER_2,FOUR MINUTES. THAT'S A COFFEE MACHINE YOU'RE SITTING ON.,...after 4 minutes (BISHOP),8:182x3,JOKE: The office has no coffee machine because of the chopper bill (mission 1's briefing).
+UNLOCKS_METER_3,I'VE SEEN GLACIERS MAKE FASTER EXITS.,...after 6 minutes (BISHOP),8:182x3,""
+UNLOCKS_METER_4,AT THIS RATE THE INVOICE WILL OUTLIVE US ALL.,...after 8 minutes (BISHOP),8:182x3,""
+UNLOCKS_METER_5,FINE! I'M COMING DOWN THERE MYSELF.,...after 10 minutes (BISHOP): then he's unlocked,8:182x3,""
+UNLOCKS_VESPER_WON,NOT BAD. SHALL WE?,The end screen when VESPER is won (top score on mission 8 HARD): her line,8:182x3,She's impressed (a little) and joins him.
+UNLOCKS_DEV_ALL,DEV: UNLOCK ALL,UNLOCKS' hidden test button (five taps on the title),8:120,A test button: no need to translate
+UNLOCKS_DEV_LOCK,DEV: LOCK AGAIN,UNLOCKS' hidden test button,8:120,A test button: no need to translate
+UNLOCKS_DEV_FAST,DEV: FAST METER,UNLOCKS' hidden test button (BISHOP's calls every 20 s),8:120,A test button: no need to translate
+UNLOCKS_DEV_SLOW,DEV: SLOW METER,UNLOCKS' hidden test button (BISHOP's calls every 2 minutes again),8:120,A test button: no need to translate
+DEBRIEF_SKIN,SKIN UNLOCKED: {name},"The debrief: under the buttons, a skin the run opened",8:246x2,{name}: a skin's name (MIDNIGHT)
+DEBRIEF_OPERATIVE,{name} UNLOCKED,"The debrief: under the buttons / in the call at the bottom: an operative opened (BISHOP, VESPER)",8:182,{name}: BISHOP or VESPER
 MENU_DEMO,V2 IN DEVELOPMENT,Main menu: at the foot,8:254,
 COMMON_BACK,BACK,A button on most screens,8:84,
 COMMON_BOARD,BOARD,"A button: a mission's screen, the debrief (the scoreboard)",8:84,"On the debrief it shares a row with RETRY and MAIN MENU. LB: ""Klassement"" (ranking, league table: lod.lu) for the scoreboard, as on the main menu's HIGH SCORES."
